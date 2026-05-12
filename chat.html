@@ -1,0 +1,166 @@
+import com.sun.net.httpserver.HttpServer;
+import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpExchange;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+
+public class IntegratedServer {
+    public static void main(String[] args) throws IOException {
+        HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+        
+        // Serve the main page
+        server.createContext("/", new MainPageHandler());
+        
+        // Handle chat messages
+        server.createContext("/chat", new ChatHandler());
+        
+        server.setExecutor(null);
+        server.start();
+        System.out.println("Server started at http://localhost:8080");
+    }
+
+    // Main page with embedded HTML, CSS, and JavaScript
+    static class MainPageHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            String response = """
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>Chat with GPT</title>
+                    <style>
+                        body {
+                            font-family: Arial, sans-serif;
+                            background: #f4f4f9;
+                            margin: 0;
+                            padding: 0;
+                            display: flex;
+                            justify-content: center;
+                            align-items: center;
+                            height: 100vh;
+                        }
+                        .chat-container {
+                            width: 400px;
+                            background: #fff;
+                            border-radius: 10px;
+                            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+                            padding: 20px;
+                            text-align: center;
+                        }
+                        #chat-box {
+                            border: 1px solid #ddd;
+                            border-radius: 5px;
+                            height: 300px;
+                            overflow-y: auto;
+                            margin-bottom: 10px;
+                            padding: 10px;
+                            background: #fafafa;
+                        }
+                        #chat-box div {
+                            margin: 5px 0;
+                            padding: 8px;
+                            border-radius: 5px;
+                        }
+                        .user {
+                            background: #007bff;
+                            color: #fff;
+                            text-align: left;
+                        }
+                        .bot {
+                            background: #f1f1f1;
+                            color: #333;
+                            text-align: left;
+                        }
+                        #user-input {
+                            width: calc(100% - 60px);
+                            padding: 10px;
+                            margin-right: 5px;
+                            border-radius: 5px;
+                            border: 1px solid #ddd;
+                        }
+                        button {
+                            padding: 10px 15px;
+                            border: none;
+                            background: #007bff;
+                            color: #fff;
+                            border-radius: 5px;
+                            cursor: pointer;
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="chat-container">
+                        <h1>Chat with GPT</h1>
+                        <div id="chat-box"></div>
+                        <input type="text" id="user-input" placeholder="Type your message here..." />
+                        <button onclick="sendMessage()">Send</button>
+                    </div>
+                    <script>
+                        function sendMessage() {
+                            const userInput = document.getElementById('user-input').value;
+                            if (!userInput.trim()) return;
+
+                            // Display the user's message
+                            const chatBox = document.getElementById('chat-box');
+                            const userMessage = document.createElement('div');
+                            userMessage.textContent = userInput;
+                            userMessage.className = 'user';
+                            chatBox.appendChild(userMessage);
+
+                            // Send the message to the backend
+                            fetch('/chat', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ message: userInput }),
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                // Display the bot's response
+                                const botMessage = document.createElement('div');
+                                botMessage.textContent = data.response;
+                                botMessage.className = 'bot';
+                                chatBox.appendChild(botMessage);
+                            })
+                            .catch(error => console.error('Error:', error));
+
+                            document.getElementById('user-input').value = '';
+                        }
+                    </script>
+                </body>
+                </html>
+            """;
+            exchange.getResponseHeaders().add("Content-Type", "text/html");
+            exchange.sendResponseHeaders(200, response.getBytes().length);
+            OutputStream os = exchange.getResponseBody();
+            os.write(response.getBytes());
+            os.close();
+        }
+    }
+
+    // Chat message handler
+    static class ChatHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            if ("POST".equals(exchange.getRequestMethod())) {
+                String requestBody = new String(exchange.getRequestBody().readAllBytes());
+                String userMessage = requestBody.contains("message") 
+                        ? requestBody.split(":")[1].replace("\"", "").replace("}", "").trim() 
+                        : "unknown";
+
+                // Simple response logic
+                String botResponse = "You said: " + userMessage;
+
+                String jsonResponse = String.format("{\"response\": \"%s\"}", botResponse);
+                exchange.getResponseHeaders().add("Content-Type", "application/json");
+                exchange.sendResponseHeaders(200, jsonResponse.getBytes().length);
+                OutputStream os = exchange.getResponseBody();
+                os.write(jsonResponse.getBytes());
+                os.close();
+            }
+        }
+    }
+}

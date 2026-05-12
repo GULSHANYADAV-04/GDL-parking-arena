@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exit Vehicle</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Exit Vehicle</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="park.html">Park Vehicle</a>
+      <a href="slots.html">View Slots</a>
+      <a href="insight.html">Insights</a>
+      <a href="exit.html">Exit Vehicle</a>
+    </nav>
+  </header>
+
+  <main>
+    <section>
+      <h2>Exit Your Vehicle</h2>
+      <form id="exitForm">
+        <label for="exitVehicleNumber">Enter Vehicle Number to Exit:</label>
+        <input type="number" id="exitVehicleNumber" required>
+        <button type="button" onclick="exitVehicle()">Exit Vehicle</button>
+      </form>
+    </section>
+
+    <section id="slotsDetails">
+      <!-- Slots details will display here -->
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2024 GDL Parking Arena. All rights reserved.</p>
+  </footer>
+
+  <script src="p6.js"></script>
+</body>
+</html>
